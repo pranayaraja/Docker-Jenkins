@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CinePulse — Book Movie Tickets Online</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            cinema: {
+              bg: '#09090b',
+              surface: '#121217',
+              card: '#18181f',
+              border: '#272732',
+              amber: '#f59e0b',
+              gold: '#fbbf24',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar & subtle visual polish */
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #272732;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #f59e0b;
+    }
+
+    /* Cinema Screen curved glow */
+    .cinema-screen {
+      height: 14px;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.85) 0%, rgba(245, 158, 11, 0.05) 100%);
+      border-top-left-radius: 100% 100%;
+      border-top-right-radius: 100% 100%;
+      box-shadow: 0 -10px 30px rgba(245, 158, 11, 0.35);
+      transform: perspective(180px) rotateX(-12deg);
+    }
+
+    /* Seat styles */
+    .seat {
+      transition: all 0.16s ease;
+    }
+    .seat-available:hover {
+      transform: scale(1.12);
+      border-color: #fbbf24;
+      background-color: rgba(245, 158, 11, 0.2);
+    }
+    .seat-selected {
+      background-color: #f59e0b !important;
+      border-color: #fde68a !important;
+      color: #09090b !important;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+      transform: scale(1.06);
+    }
+    .seat-occupied {
+      background-color: #27272a !important;
+      border-color: #3f3f46 !important;
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    /* Perforated ticket cutout effect */
+    .ticket-notch-left, .ticket-notch-right {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background-color: #09090b;
+      border-radius: 9999px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .ticket-notch-left { left: -12px; }
+    .ticket-notch-right { right: -12px; }
+
+    /* Hide horizontal scrollbar on genre pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Subtle pulse glow for CTA */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200 min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 w-full bg-zinc-950/85 backdrop-blur-xl border-b border-zinc-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <a href="#top" class="flex items-center gap-2.5 shrink-0 group">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6 text-zinc-950" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm4 2v8l7-4-7-4z"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white">Cine<span class="text-amber-400">Pulse</span></span>
+          <span class="hidden sm:block text-[10px] uppercase tracking-widest text-zinc-400">Cinema Experience</span>
+        </div>
+      </a>
+
+      <!-- Search Bar (Desktop & Tablet) -->
+      <div class="hidden md:flex flex-1 max-w-md mx-4 relative">
+        <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search movies, genres, languages..."
+          class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500/70 focus:ring-2 focus:ring-amber-500/20 transition"
+        />
+      </div>
+
+      <!-- Right Controls: Location & My Bookings -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Location Selector -->
+        <div class="relative flex items-center">
+          <svg class="w-4 h-4 text-amber-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.373-6-10a6 6 0 1 1 12 0c0 4.627-6 10-6 10z"/>
+            <circle cx="12" cy="11" r="2.5"/>
+          </svg>
+          <select
+            id="locationSelect"
+            aria-label="Select City"
+            class="appearance-none bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-xl pl-8 pr-7 py-2 text-xs sm:text-sm font-medium text-zinc-200 focus:outline-none focus:border-amber-500/60 cursor-pointer transition"
+          >
+            <option value="Visakhapatnam" selected>Visakhapatnam</option>
+            <option value="Vijayawada">Vijayawada</option>
+            <option value="Hyderabad">Hyderabad</option>
+            <option value="Tirupati">Tirupati</option>
+            <option value="Bengaluru">Bengaluru</option>
+          </select>
+          <svg class="w-3.5 h-3.5 text-zinc-400 absolute right-2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+          </svg>
+        </div>
+
+        <!-- My Bookings Button -->
+        <button
+          id="myBookingsBtn"
+          class="relative flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 hover:border-amber-500/60 text-zinc-100 rounded-xl px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold transition active:scale-95"
+        >
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 0 0-2 2v3a2 2 0 1 1 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 1 1 0-4V7a2 2 0 0 0-2-2H5z"/>
+          </svg>
+          <span class="hidden sm:inline">My Bookings</span>
+          <span id="bookingCountBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-zinc-950 text-[11px] font-bold">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Search Bar -->
+    <div class="md:hidden px-4 pb-3">
+      <div class="relative">
+        <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+        </svg>
+        <input
+          id="searchInputMobile"
+          type="text"
+          placeholder="Search movies, genres, languages..."
+          class="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500/70"
+        />
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO BANNER ==================== -->
+  <main id="top" class="flex-1">
+    <section class="relative overflow-hidden border-b border-zinc-800/70">
+      <!-- Atmospheric Backdrop -->
+      <div class="absolute inset-0 bg-gradient-to-br from-amber-950/35 via-zinc-950 to-zinc-950"></div>
+      <div class="absolute -top-32 -right-32 w-[500px] h-[500px] rounded-full bg-amber-500/15 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-32 left-10 w-[400px] h-[400px] rounded-full bg-orange-600/10 blur-3xl pointer-events-none"></div>
+
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <!-- Hero Text Content -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              Featured Blockbuster • IMAX 3D
+            </div>
+
+            <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.08]">
+              SOLARIS: <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500">ECLIPSE</span>
+            </h1>
+
+            <p class="text-zinc-300 text-sm sm:text-base lg:text-lg max-w-2xl leading-relaxed">
+              When a dying star threatens the outer colonies, a renegade pilot and an AI navigator must cross the event horizon to ignite humanity's last hope. Experience it on the biggest screen in <span id="heroCityLabel" class="text-amber-300 font-semibold">Visakhapatnam</span>.
+            </p>
+
+            <!-- Meta Chips -->
+            <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-zinc-300">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-amber-400 font-bold">
+                ★ 9.1/10
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800">Sci-Fi • Action</span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800">2h 38m</span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800">English • Telugu • Hindi</span>
+              <span class="px-2 py-1 rounded-lg bg-zinc-800 text-zinc-200 font-semibold">UA</span>
+            </div>
+
+            <!-- CTAs -->
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                onclick="openBookingModal('solaris-eclipse')"
+                class="inline-flex items-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-zinc-950 font-bold px-6 py-3.5 rounded-xl shadow-lg shadow-amber-500/25 transition transform hover:-translate-y-0.5 active:scale-95"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 0 0-2 2v3a2 2 0 1 1 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 1 1 0-4V7a2 2 0 0 0-2-2H5z"/>
+                </svg>
+                Book Now
+              </button>
+
+              <button
+                onclick="openTrailerModal('SOLARIS: ECLIPSE', 'Official IMAX Trailer — 2m 42s')"
+                class="inline-flex items-center gap-2 bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 hover:border-amber-500/50 text-white font-semibold px-5 py-3.5 rounded-xl transition active:scale-95"
+              >
+                <svg class="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z"/>
+                </svg>
+                Watch Trailer
+              </button>
+            </div>
+          </div>
+
+          <!-- Hero Featured Poster Artwork (Pure SVG/CSS) -->
+          <div class="lg:col-span-5 flex justify-center lg:justify-end">
+            <div class="relative w-full max-w-[340px] aspect-[2/3] rounded-3xl overflow-hidden border border-amber-500/30 shadow-2xl shadow-amber-500/15 bg-zinc-900 group cursor-pointer" onclick="openBookingModal('solaris-eclipse')">
+              <svg viewBox="0 0 400 600" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="sunGlow" cx="50%" cy="38%" r="45%">
+                    <stop offset="0%" stop-color="#fde68a"/>
+                    <stop offset="35%" stop-color="#f59e0b"/>
+                    <stop offset="70%" stop-color="#9a3412" stop-opacity="0.6"/>
+                    <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
+                  </radialGradient>
+                  <linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1c1917"/>
+                    <stop offset="55%" stop-color="#09090b"/>
+                    <stop offset="100%" stop-color="#09090b"/>
+                  </linearGradient>
+                </defs>
+                <rect width="400" height="600" fill="url(#bgSky)"/>
+                <circle cx="200" cy="225" r="170" fill="url(#sunGlow)"/>
+                <!-- Stars -->
+                <circle cx="55" cy="70" r="1.5" fill="#fef3c7" opacity="0.8"/>
+                <circle cx="320" cy="95" r="2" fill="#fde68a" opacity="0.7"/>
+                <circle cx="110" cy="140" r="1" fill="#fff" opacity="0.9"/>
+                <circle cx="290" cy="50" r="1.2" fill="#fff" opacity="0.6"/>
+                <circle cx="355" cy="175" r="1.5" fill="#fcd34d" opacity="0.8"/>
+                <circle cx="40" cy="210" r="1.2" fill="#fff" opacity="0.5"/>
+                <!-- Eclipse Planet -->
+                <circle cx="200" cy="225" r="88" fill="#09090b"/>
+                <circle cx="200" cy="225" r="89" fill="none" stroke="#fbbf24" stroke-width="2.5" opacity="0.85"/>
+                <!-- Orbital Rings -->
+                <ellipse cx="200" cy="235" rx="145" ry="28" fill="none" stroke="#f59e0b" stroke-width="1.5" opacity="0.55" transform="rotate(-12 200 235)"/>
+                <ellipse cx="200" cy="235" rx="170" ry="38" fill="none" stroke="#fde68a" stroke-width="0.8" opacity="0.3" transform="rotate(-12 200 235)"/>
+                <!-- Horizon silhouette -->
+                <path d="M0 440 Q120 390 210 430 T400 410 L400 600 L0 600 Z" fill="#0c0a09"/>
+                <path d="M0 465 Q160 420 270 460 T400 445 L400 600 L0 600 Z" fill="#09090b"/>
+                <!-- Typography inside poster -->
+                <text x="200" y="505" text-anchor="middle" fill="#f59e0b" font-size="11" font-family="Inter, sans-serif" letter-spacing="5" font-weight="700">IN IMAX 3D</text>
+                <text x="200" y="542" text-anchor="middle" fill="#ffffff" font-size="34" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" letter-spacing="2">SOLARIS</text>
+                <text x="200" y="566" text-anchor="middle" fill="#fcd34d" font-size="14" font-family="Inter, sans-serif" letter-spacing="8" font-weight="600">ECLIPSE</text>
+              </svg>
+              <div class="absolute top-4 right-4 bg-zinc-950/80 backdrop-blur-md border border-amber-500/40 px-2.5 py-1 rounded-lg text-xs font-bold text-amber-400">
+                ★ 9.1
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MOVIE CATALOG SECTION ==================== -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
+      <!-- Tabs & Genre Filter Bar -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <!-- Now Showing / Coming Soon Tabs -->
+        <div class="inline-flex p-1 rounded-2xl bg-zinc-900 border border-zinc-800 self-start">
+          <button
+            id="tabNowShowing"
+            onclick="switchTab('now_showing')"
+            class="px-5 py-2.5 rounded-xl text-sm font-bold transition bg-amber-500 text-zinc-950 shadow-sm"
+          >
+            Now Showing
+          </button>
+          <button
+            id="tabComingSoon"
+            onclick="switchTab('coming_soon')"
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold transition text-zinc-400 hover:text-white"
+          >
+            Coming Soon
+          </button>
+        </div>
+
+        <!-- Genre Filter Pills -->
+        <div id="genreFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Results Count & Active City -->
+      <div class="flex items-center justify-between text-xs sm:text-sm text-zinc-400 border-b border-zinc-800/70 pb-3">
+        <p>Showing <span id="movieCount" class="text-white font-semibold">0</span> movies in <span id="catalogCityLabel" class="text-amber-400 font-medium">Visakhapatnam</span></p>
+        <button id="clearFiltersBtn" onclick="clearFilters()" class="hidden text-amber-400 hover:text-amber-300 font-medium transition">Reset filters</button>
+      </div>
+
+      <!-- Movie Grid -->
+      <div id="movieGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <!-- Movie cards injected by JS -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="emptyState" class="hidden text-center py-16 px-4 rounded-3xl bg-zinc-900/40 border border-zinc-800/80">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-800 flex items-center justify-center mb-4">
+          <svg class="w-7 h-7 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-1">No movies found</h3>
+        <p class="text-sm text-zinc-400 mb-5">Try a different keyword or select another genre filter.</p>
+        <button onclick="clearFilters()" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm px-5 py-2.5 rounded-xl transition">
+          Show All Movies
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-zinc-800/80 bg-zinc-950 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+      <div class="flex items-center gap-2">
+        <span class="font-display font-bold text-zinc-200 text-sm">Cine<span class="text-amber-400">Pulse</span></span>
+        <span>•</span>
+        <span>Visakhapatnam, Andhra Pradesh</span>
+      </div>
+      <p>© 2027 CinePulse Entertainment. Interactive demo platform.</p>
+    </div>
+  </footer>
+
+  <!-- ==================== INTERACTIVE BOOKING MODAL ==================== -->
+  <div id="bookingModal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm">
+    <div class="relative w-full max-w-5xl max-h-[94vh] bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-fade-in">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-zinc-800 bg-zinc-900/70">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 id="modalMovieTitle" class="font-display text-lg sm:text-xl font-bold text-white truncate">Movie Title</h2>
+            <span id="modalMovieCert" class="px-2 py-0.5 text-[10px] font-bold rounded bg-zinc-800 text-amber-400 border border-amber-500/30">UA</span>
+          </div>
+          <p id="modalMovieMeta" class="text-xs text-zinc-400 mt-0.5 truncate">Genre • Language • Duration</p>
+        </div>
+        <button onclick="closeBookingModal()" class="p-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white transition" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div id="bookingFormView" class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-zinc-800">
+        <!-- Left Side: Date, Theatre, Showtime, Seat Map & Snacks -->
+        <div class="lg:col-span-8 p-5 sm:p-6 space-y-6">
+          <!-- Step 1: Date Selector -->
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-3">1. Select Date</h3>
+            <div id="dateSelector" class="grid grid-cols-5 gap-2"></div>
+          </div>
+
+          <!-- Step 2: Theatre & Showtime Selector -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">2. Select Theatre & Showtime</h3>
+            <div id="theatreList" class="space-y-3"></div>
+          </div>
+
+          <!-- Step 3: Interactive Seat Map -->
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">3. Choose Your Seats</h3>
+              <div class="flex items-center gap-3 text-[11px] text-zinc-400">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded border border-zinc-600 bg-zinc-900"></span>Available</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500 border border-amber-200"></span>Selected</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-zinc-800 opacity-50"></span>Occupied</span>
+              </div>
+            </div>
+
+            <div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 sm:p-5 overflow-x-auto">
+              <!-- Curved Screen Indicator -->
+              <div class="max-w-md mx-auto mb-6 text-center">
+                <div class="cinema-screen w-full mb-2"></div>
+                <span class="text-[10px] uppercase tracking-[0.25em] text-amber-300/80 font-semibold">All eyes this way please • Screen 1</span>
+              </div>
+
+              <!-- Seats Container -->
+              <div id="seatMapContainer" class="min-w-[420px] space-y-4"></div>
+            </div>
+          </div>
+
+          <!-- Step 4: Snacks & Beverages -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">4. Grab a Snack (Optional)</h3>
+            <div id="snacksContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- Right Side: Real-Time Order Summary -->
+        <div class="lg:col-span-4 bg-zinc-900/40 p-5 sm:p-6 flex flex-col justify-between gap-6">
+          <div class="space-y-5">
+            <h3 class="font-display text-base font-bold text-white flex items-center justify-between">
+              Booking Summary
+              <span id="summarySeatBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">0 Seats</span>
+            </h3>
+
+            <!-- Selected Details Box -->
+            <div class="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5 text-xs">
+              <div class="flex justify-between gap-2">
+                <span class="text-zinc-400">Theatre</span>
+                <span id="summaryTheatre" class="text-zinc-100 font-semibold text-right">—</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-zinc-400">Date & Time</span>
+                <span id="summaryDateTime" class="text-zinc-100 font-semibold text-right">—</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-zinc-400">Seats</span>
+                <span id="summarySeatsList" class="text-amber-400 font-bold text-right break-words max-w-[180px]">None selected</span>
+              </div>
+            </div>
+
+            <!-- Price Breakdown -->
+            <div class="space-y-2.5 text-sm border-t border-zinc-800 pt-4">
+              <div class="flex justify-between text-zinc-300">
+                <span>Tickets Subtotal</span>
+                <span id="priceTickets" class="font-medium">₹0</span>
+              </div>
+              <div class="flex justify-between text-zinc-300">
+                <span>Convenience Fee</span>
+                <span id="priceFee" class="font-medium">₹0</span>
+              </div>
+              <div class="flex justify-between text-zinc-300">
+                <span>Snacks & Beverages</span>
+                <span id="priceSnacks" class="font-medium">₹0</span>
+              </div>
+              <div class="flex justify-between text-base font-extrabold text-white border-t border-zinc-800 pt-3 mt-2">
+                <span>Total Payable</span>
+                <span id="priceTotal" class="text-amber-400">₹0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Confirm CTA -->
+          <div class="space-y-2.5">
+            <button
+              id="confirmBookingBtn"
+              onclick="confirmBooking()"
+              disabled
+              class="w-full py-3.5 rounded-xl font-bold text-sm transition bg-zinc-800 text-zinc-500 cursor-not-allowed"
+            >
+              Select Seats to Continue
+            </button>
+            <p class="text-[11px] text-center text-zinc-500">Instant digital ticket • Free cancellation up to 2h prior</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ticket Confirmation View (Hidden until booked) -->
+      <div id="ticketConfirmationView" class="hidden flex-1 overflow-y-auto p-6 sm:p-10 flex flex-col items-center justify-center">
+        <div class="w-full max-w-md space-y-6 animate-fade-in">
+          <div class="text-center space-y-2">
+            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/>
+              </svg>
+            </div>
+            <h3 class="font-display text-2xl font-extrabold text-white">Booking Confirmed!</h3>
+            <p class="text-xs text-zinc-400">Your ticket has been saved to <span class="text-amber-400 font-semibold">My Bookings</span>.</p>
+          </div>
+
+          <!-- Digital Ticket Card -->
+          <div id="digitalTicketCard" class="relative bg-zinc-900 border border-amber-500/30 rounded-3xl overflow-hidden shadow-2xl">
+            <!-- Injected by JS -->
+          </div>
+
+          <div class="flex gap-3">
+            <button onclick="closeBookingModal()" class="flex-1 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold transition">
+              Back to Home
+            </button>
+            <button onclick="openMyBookingsFromTicket()" class="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-sm font-bold transition">
+              View All Bookings
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MY BOOKINGS MODAL ==================== -->
+  <div id="myBookingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-2xl max-h-[88vh] bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-fade-in">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-900/70">
+        <div>
+          <h2 class="font-display text-lg font-bold text-white">My Bookings</h2>
+          <p class="text-xs text-zinc-400">Your confirmed CinePulse digital tickets</p>
+        </div>
+        <button onclick="closeMyBookingsModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="bookingsHistoryList" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+        <!-- Saved tickets injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TRAILER PREVIEW MODAL ==================== -->
+  <div id="trailerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+    <div class="w-full max-w-3xl bg-zinc-950 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl animate-fade-in">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
+        <div>
+          <h3 id="trailerTitle" class="font-display font-bold text-white text-base">Movie Trailer</h3>
+          <p id="trailerSub" class="text-xs text-zinc-400">Official Preview</p>
+        </div>
+        <button onclick="closeTrailerModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <!-- Simulated Cinematic Trailer Player -->
+      <div class="relative aspect-video bg-gradient-to-br from-amber-950/50 via-zinc-950 to-zinc-900 flex flex-col items-center justify-center p-6 text-center">
+        <div class="w-20 h-20 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center mb-4 animate-pulse">
+          <svg class="w-10 h-10 text-amber-400 ml-1" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </div>
+        <p class="font-display text-xl sm:text-2xl font-bold text-white mb-1" id="trailerStageTitle">SOLARIS: ECLIPSE</p>
+        <p class="text-xs sm:text-sm text-amber-300/90 max-w-md">IMAX Enhanced Audio • 4K HDR Theatrical Preview</p>
+        <div class="w-full max-w-md h-1.5 bg-zinc-800 rounded-full overflow-hidden mt-6">
+          <div class="h-full w-2/5 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full"></div>
+        </div>
+        <div class="flex justify-between w-full max-w-md text-[11px] text-zinc-400 mt-1.5">
+          <span>01:05</span>
+          <span>02:42</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // -------------------- MOCK DATA --------------------
+    const MOVIES = [
+      {
+        id: 'solaris-eclipse',
+        title: 'Solaris: Eclipse',
+        genre: ['Sci-Fi', 'Action'],
+        languages: ['English', 'Telugu', 'Hindi'],
+        duration: '2h 38m',
+        rating: '9.1',
+        cert: 'UA',
+        status: 'now_showing',
+        accent: ['#f59e0b', '#9a3412', '#1c1917'],
+        tagline: 'Ignite the dying star',
+      },
+      {
+        id: 'deccan-express',
+        title: 'Deccan Express',
+        genre: ['Action', 'Thriller'],
+        languages: ['Telugu', 'Hindi'],
+        duration: '2h 24m',
+        rating: '8.7',
+        cert: 'UA',
+        status: 'now_showing',
+        accent: ['#ef4444', '#7f1d1d', '#18181b'],
+        tagline: 'No brakes. No mercy.',
+      },
+      {
+        id: 'neon-monsoon',
+        title: 'Neon Monsoon',
+        genre: ['Thriller', 'Drama'],
+        languages: ['English', 'Hindi'],
+        duration: '2h 12m',
+        rating: '8.5',
+        cert: 'A',
+        status: 'now_showing',
+        accent: ['#06b6d4', '#164e63', '#09090b'],
+        tagline: 'Every shadow holds a secret',
+      },
+      {
+        id: 'vizag-diaries',
+        title: 'Vizag Diaries',
+        genre: ['Comedy', 'Drama'],
+        languages: ['Telugu'],
+        duration: '2h 05m',
+        rating: '8.9',
+        cert: 'U',
+        status: 'now_showing',
+        accent: ['#10b981', '#064e3b', '#0f172a'],
+        tagline: 'Love, waves & chaos',
+      },
+      {
+        id: 'quantum-heist',
+        title: 'Quantum Heist',
+        genre: ['Sci-Fi', 'Thriller'],
+        languages: ['English', 'Telugu'],
+        duration: '2h 19m',
+        rating: '8.4',
+        cert: 'UA',
+        status: 'now_showing',
+        accent: ['#a855f7', '#4c1d95', '#09090b'],
+        tagline: 'Steal from tomorrow',
+      },
+      {
+        id: 'midnight-laughter',
+        title: 'Midnight Laughter Club',
+        genre: ['Comedy'],
+        languages: ['Hindi', 'English'],
+        duration: '1h 56m',
+        rating: '8.2',
+        cert: 'U',
+        status: 'now_showing',
+        accent: ['#fbbf24', '#b45309', '#18181b'],
+        tagline: 'Stand-up gets serious',
+      },
+      {
+        id: 'crimson-horizon',
+        title: 'Crimson Horizon',
+        genre: ['Action', 'Drama'],
+        languages: ['Telugu', 'Hindi', 'Tamil'],
+        duration: '2h 44m',
+        rating: 'N/A',
+        cert: 'UA',
+        status: 'coming_soon',
+        releaseDate: 'Feb 14, 2027',
+        accent: ['#f97316', '#7c2d12', '#09090b'],
+        tagline: 'Coming Feb 2027',
+      },
+      {
+        id: 'orbit-zero',
+        title: 'Orbit Zero',
+        genre: ['Sci-Fi'],
+        languages: ['English'],
+        duration: '2h 28m',
+        rating: 'N/A',
+        cert: 'UA',
+        status: 'coming_soon',
+        releaseDate: 'Mar 05, 2027',
+        accent: ['#3b82f6', '#1e3a8a', '#09090b'],
+        tagline: 'Coming Mar 2027',
+      }
+    ];
+
+    const GENRES = ['All', 'Action', 'Sci-Fi', 'Drama', 'Thriller', 'Comedy'];
+
+    const THEATRES = [
+      { id: 'inox-varun', name: 'INOX: Varun Beach, Vizag', times: ['10:30 AM', '01:45 PM', '05:00 PM', '08:30 PM'] },
+      { id: 'pvr-chitralaya', name: 'PVR: Chitralaya Mall, Vizag', times: ['11:15 AM', '02:30 PM', '06:15 PM', '09:45 PM'] },
+      { id: 'cinepolis-maddilapalem', name: 'Cinepolis: CMR Central', times: ['09:45 AM', '01:00 PM', '04:30 PM', '07:45 PM'] },
+    ];
+
+    const SNACKS = [
+      { id: 'popcorn', name: 'Salted Butter Popcorn', desc: 'Large tub (180g)', price: 240, emoji: '🍿' },
+      { id: 'soda', name: 'Chilled Fountain Soda', desc: 'Pepsi / Sprite (500ml)', price: 140, emoji: '🥤' },
+      { id: 'combo', name: 'CinePulse Duo Combo', desc: '2 Popcorn + 2 Sodas + Nachos', price: 540, emoji: '🎁' },
+    ];
+
+    const SEAT_ROWS = [
+      { label: 'A', tier: 'Standard', price: 180, count: 8 },
+      { label: 'B', tier: 'Standard', price: 180, count: 8 },
+      { label: 'C', tier: 'Premium', price: 260, count: 8 },
+      { label: 'D', tier: 'Premium', price: 260, count: 8 },
+      { label: 'E', tier: 'VIP Recliner', price: 380, count: 6 },
+    ];
+
+    const PRE_OCCUPIED = new Set(['A3', 'A4', 'B6', 'C2', 'C3', 'C4', 'D5', 'E2', 'E3']);
+
+    // -------------------- STATE --------------------
+    let activeTab = 'now_showing';
+    let activeGenre = 'All';
+    let searchQuery = '';
+    let activeCity = 'Visakhapatnam';
+
+    let bookingState = {
+      movie: null,
+      date: '',
+      theatreId: THEATRES[0].id,
+      theatreName: THEATRES[0].name,
+      showtime: THEATRES[0].times[1],
+      selectedSeats: [], // [{ id, tier, price }]
+      snacks: { popcorn: 0, soda: 0, combo: 0 },
+    };
+
+    const STORAGE_KEY = 'cinepulse_bookings_v1';
+
+    // -------------------- INITIALIZATION --------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      renderGenrePills();
+      renderMovies();
+      updateBookingBadge();
+
+      // Search listeners (desktop + mobile)
+      const searchInput = document.getElementById('searchInput');
+      const searchInputMobile = document.getElementById('searchInputMobile');
+
+      const handleSearch = (val) => {
+        searchQuery = val.trim().toLowerCase();
+        if (searchInput.value !== val) searchInput.value = val;
+        if (searchInputMobile.value !== val) searchInputMobile.value = val;
+        renderMovies();
+      };
+
+      searchInput.addEventListener('input', (e) => handleSearch(e.target.value));
+      searchInputMobile.addEventListener('input', (e) => handleSearch(e.target.value));
+
+      // Location change
+      document.getElementById('locationSelect').addEventListener('change', (e) => {
+        activeCity = e.target.value;
+        document.getElementById('heroCityLabel').textContent = activeCity;
+        document.getElementById('catalogCityLabel').textContent = activeCity;
+        showToast(`Location updated to ${activeCity}`, 'info');
+      });
+
+      // My Bookings button
+      document.getElementById('myBookingsBtn').addEventListener('click', openMyBookingsModal);
+
+      // Escape key closes modals
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeBookingModal();
+          closeMyBookingsModal();
+          closeTrailerModal();
+        }
+      });
+    });
+
+    // -------------------- CATALOG RENDERING --------------------
+    function renderGenrePills() {
+      const container = document.getElementById('genreFilters');
+      container.innerHTML = GENRES.map((genre) => {
+        const isActive = genre === activeGenre;
+        return `
+          <button
+            onclick="selectGenre('${genre}')"
+            class="shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border transition ${
+              isActive
+                ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+            }"
+          >
+            ${genre}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectGenre(genre) {
+      activeGenre = genre;
+      renderGenrePills();
+      renderMovies();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const nowBtn = document.getElementById('tabNowShowing');
+      const soonBtn = document.getElementById('tabComingSoon');
+
+      if (tab === 'now_showing') {
+        nowBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition bg-amber-500 text-zinc-950 shadow-sm';
+        soonBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold transition text-zinc-400 hover:text-white';
+      } else {
+        soonBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition bg-amber-500 text-zinc-950 shadow-sm';
+        nowBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold transition text-zinc-400 hover:text-white';
+      }
+      renderMovies();
+    }
+
+    function clearFilters() {
+      activeGenre = 'All';
+      searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchInputMobile').value = '';
+      renderGenrePills();
+      renderMovies();
+    }
+
+    function generatePosterSVG(movie) {
+      const [c1, c2, c3] = movie.accent;
+      return `
+        <svg viewBox="0 0 300 420" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g-${movie.id}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c2}"/>
+              <stop offset="100%" stop-color="${c3}"/>
+            </linearGradient>
+            <radialGradient id="r-${movie.id}" cx="50%" cy="35%" r="55%">
+              <stop offset="0%" stop-color="${c1}" stop-opacity="0.75"/>
+              <stop offset="100%" stop-color="${c3}" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="300" height="420" fill="url(#g-${movie.id})"/>
+          <circle cx="150" cy="145" r="130" fill="url(#r-${movie.id})"/>
+          <circle cx="150" cy="145" r="64" fill="none" stroke="${c1}" stroke-width="2" opacity="0.55"/>
+          <circle cx="150" cy="145" r="90" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.18"/>
+          <path d="M0 315 L300 280 L300 420 L0 420 Z" fill="#09090b" opacity="0.88"/>
+          <text x="150" y="346" text-anchor="middle" fill="${c1}" font-size="10" font-family="Inter, sans-serif" letter-spacing="3" font-weight="700">${movie.genre.join(' • ').toUpperCase()}</text>
+          <text x="150" y="378" text-anchor="middle" fill="#ffffff" font-size="22" font-family="Plus Jakarta Sans, sans-serif" font-weight="800">${movie.title.length > 16 ? movie.title.slice(0, 15) + '…' : movie.title}</text>
+          <text x="150" y="398" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="Inter, sans-serif">${movie.tagline}</text>
+        </svg>
+      `;
+    }
+
+    function renderMovies() {
+      const grid = document.getElementById('movieGrid');
+      const empty = document.getElementById('emptyState');
+      const countEl = document.getElementById('movieCount');
+      const clearBtn = document.getElementById('clearFiltersBtn');
+
+      const filtered = MOVIES.filter((m) => {
+        if (m.status !== activeTab) return false;
+        if (activeGenre !== 'All' && !m.genre.includes(activeGenre)) return false;
+        if (searchQuery) {
+          const hay = `${m.title} ${m.genre.join(' ')} ${m.languages.join(' ')}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      countEl.textContent = filtered.length;
+      clearBtn.classList.toggle('hidden', activeGenre === 'All' && !searchQuery);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map((m) => `
+        <article class="group bg-zinc-900/70 border border-zinc-800/90 hover:border-amber-500/50 rounded-2xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/10">
+          <!-- Poster -->
+          <div class="relative aspect-[3/4] overflow-hidden bg-zinc-950 cursor-pointer" onclick="${m.status === 'now_showing' ? `openBookingModal('${m.id}')` : `showToast('${m.title} releases on ${m.releaseDate}', 'info')`}">
+            ${generatePosterSVG(m)}
+            <div class="absolute top-3 left-3 flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-md bg-zinc-950/80 backdrop-blur-md border border-zinc-700/80 text-[10px] font-bold text-zinc-200">${m.cert}</span>
+              ${m.status === 'coming_soon' ? `<span class="px-2 py-0.5 rounded-md bg-amber-500 text-zinc-950 text-[10px] font-extrabold">SOON</span>` : ''}
+            </div>
+            ${m.rating !== 'N/A' ? `
+              <div class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-zinc-950/85 backdrop-blur-md border border-amber-500/40 text-xs font-bold text-amber-400">
+                ★ ${m.rating}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Content -->
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <h3 class="font-display font-bold text-base text-white group-hover:text-amber-300 transition truncate">${m.title}</h3>
+              <p class="text-xs text-zinc-400">${m.genre.join(' • ')} &nbsp;|&nbsp; ${m.duration}</p>
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${m.languages.map((lang) => `<span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800/90 text-zinc-300 border border-zinc-700/60">${lang}</span>`).join('')}
+              </div>
+            </div>
+
+            ${m.status === 'now_showing'
+              ? `<button onclick="openBookingModal('${m.id}')" class="w-full py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-zinc-950 border border-amber-500/40 font-bold text-sm transition active:scale-95">Book Tickets</button>`
+              : `<button onclick="showToast('Reminder set for ${m.title} (${m.releaseDate})', 'success')" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-semibold text-sm transition active:scale-95">Notify Me • ${m.releaseDate}</button>`
+            }
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // -------------------- BOOKING MODAL LOGIC --------------------
+    function getNextFiveDays() {
+      const days = [];
+      const now = new Date();
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      for (let i = 0; i < 5; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() + i);
+        days.push({
+          label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dayNames[d.getDay()],
+          dateNum: d.getDate(),
+          month: monthNames[d.getMonth()],
+          full: `${dayNames[d.getDay()]}, ${d.getDate()} ${monthNames[d.getMonth()]}`,
+        });
+      }
+      return days;
+    }
+
+    function openBookingModal(movieId) {
+      const movie = MOVIES.find((m) => m.id === movieId);
+      if (!movie) return;
+
+      const dates = getNextFiveDays();
+      bookingState = {
+        movie,
+        date: dates[0].full,
+        theatreId: THEATRES[0].id,
+        theatreName: THEATRES[0].name,
+        showtime: THEATRES[0].times[1],
+        selectedSeats: [],
+        snacks: { popcorn: 0, soda: 0, combo: 0 },
+      };
+
+      document.getElementById('modalMovieTitle').textContent = movie.title;
+      document.getElementById('modalMovieCert').textContent = movie.cert;
+      document.getElementById('modalMovieMeta').textContent = `${movie.genre.join(', ')} • ${movie.languages.join(', ')} • ${movie.duration}`;
+
+      document.getElementById('bookingFormView').classList.remove('hidden');
+      document.getElementById('ticketConfirmationView').classList.add('hidden');
+
+      renderDateSelector(dates);
+      renderTheatreList();
+      renderSeatMap();
+      renderSnacks();
+      updateSummary();
+
+      const modal = document.getElementById('bookingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeBookingModal() {
+      const modal = document.getElementById('bookingModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function renderDateSelector(dates) {
+      const container = document.getElementById('dateSelector');
+      container.innerHTML = dates.map((d) => {
+        const active = bookingState.date === d.full;
+        return `
+          <button
+            onclick="selectDate('${d.full}')"
+            class="flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition ${
+              active
+                ? 'bg-amber-500 text-zinc-950 border-amber-300 font-bold shadow-md shadow-amber-500/20'
+                : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600'
+            }"
+          >
+            <span class="text-[10px] uppercase tracking-wider opacity-80">${d.label}</span>
+            <span class="text-base font-extrabold leading-tight">${d.dateNum}</span>
+            <span class="text-[10px] opacity-80">${d.month}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectDate(fullDate) {
+      bookingState.date = fullDate;
+      renderDateSelector(getNextFiveDays());
+      updateSummary();
+    }
+
+    function renderTheatreList() {
+      const container = document.getElementById('theatreList');
+      container.innerHTML = THEATRES.map((t) => `
+        <div class="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-white">${t.name}</p>
+            <p class="text-[11px] text-zinc-400">Dolby Atmos • M-Ticket</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${t.times.map((time) => {
+              const isSelected = bookingState.theatreId === t.id && bookingState.showtime === time;
+              return `
+                <button
+                  onclick="selectShowtime('${t.id}', '${time}')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                    isSelected
+                      ? 'bg-amber-500 text-zinc-950 border-amber-300 shadow-sm'
+                      : 'bg-zinc-950 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10'
+                  }"
+                >
+                  ${time}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectShowtime(theatreId, time) {
+      const theatre = THEATRES.find((t) => t.id === theatreId);
+      if (!theatre) return;
+      bookingState.theatreId = theatre.id;
+      bookingState.theatreName = theatre.name;
+      bookingState.showtime = time;
+      renderTheatreList();
+      updateSummary();
+    }
+
+    function renderSeatMap() {
+      const container = document.getElementById('seatMapContainer');
+      container.innerHTML = SEAT_ROWS.map((row) => {
+        const seatsHtml = [];
+        for (let i = 1; i <= row.count; i++) {
+          const seatId = `${row.label}${i}`;
+          const isOccupied = PRE_OCCUPIED.has(seatId);
+          const isSelected = bookingState.selectedSeats.some((s) => s.id === seatId);
+          const isVip = row.tier.includes('VIP');
+
+          // Aisle spacing in middle
+          if (i === Math.floor(row.count / 2) + 1) {
+            seatsHtml.push(`<div class="w-4 sm:w-6"></div>`);
+          }
+
+          seatsHtml.push(`
+            <button
+              type="button"
+              ${isOccupied ? 'disabled' : `onclick="toggleSeat('${seatId}', '${row.tier}', ${row.price})"`}
+              title="${seatId} • ${row.tier} (₹${row.price})"
+              class="seat ${isVip ? 'w-11 h-9 rounded-lg' : 'w-8 h-8 sm:w-9 sm:h-9 rounded-lg'} border text-[11px] font-bold flex items-center justify-center ${
+                isOccupied
+                  ? 'seat-occupied'
+                  : isSelected
+                  ? 'seat-selected'
+                  : 'seat-available bg-zinc-950 border-zinc-700 text-zinc-300'
+              }"
+            >
+              ${i}
+            </button>
+          `);
+        }
+
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-zinc-400 px-1">
+              <span class="font-semibold">${row.tier} — Row ${row.label}</span>
+              <span class="text-amber-400/90 font-bold">₹${row.price}</span>
+            </div>
+            <div class="flex items-center justify-center gap-2">
+              <span class="w-5 text-xs font-bold text-zinc-500">${row.label}</span>
+              ${seatsHtml.join('')}
+              <span class="w-5 text-xs font-bold text-zinc-500 text-right">${row.label}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleSeat(seatId, tier, price) {
+      const idx = bookingState.selectedSeats.findIndex((s) => s.id === seatId);
+      if (idx > -1) {
+        bookingState.selectedSeats.splice(idx, 1);
+      } else {
+        if (bookingState.selectedSeats.length >= 10) {
+          showToast('Maximum 10 seats allowed per booking', 'info');
+          return;
+        }
+        bookingState.selectedSeats.push({ id: seatId, tier, price });
+      }
+      renderSeatMap();
+      updateSummary();
+    }
+
+    function renderSnacks() {
+      const container = document.getElementById('snacksContainer');
+      container.innerHTML = SNACKS.map((s) => {
+        const qty = bookingState.snacks[s.id] || 0;
+        return `
+          <div class="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex flex-col justify-between gap-3">
+            <div class="flex items-start gap-2.5">
+              <span class="text-2xl leading-none">${s.emoji}</span>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white leading-snug">${s.name}</p>
+                <p class="text-[11px] text-zinc-400">${s.desc}</p>
+                <p class="text-xs font-bold text-amber-400 mt-1">₹${s.price}</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-zinc-950 rounded-xl p-1 border border-zinc-800">
+              <button onclick="updateSnack('${s.id}', -1)" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm transition">-</button>
+              <span class="text-xs font-bold text-white">${qty}</span>
+              <button onclick="updateSnack('${s.id}', 1)" class="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateSnack(id, delta) {
+      const next = (bookingState.snacks[id] || 0) + delta;
+      if (next < 0 || next > 10) return;
+      bookingState.snacks[id] = next;
+      renderSnacks();
+      updateSummary();
+    }
+
+    function calculateTotals() {
+      const seatCount = bookingState.selectedSeats.length;
+      const ticketsTotal = bookingState.selectedSeats.reduce((sum, s) => sum + s.price, 0);
+      const convenienceFee = seatCount > 0 ? Math.round(seatCount * 28) : 0;
+      const snacksTotal = SNACKS.reduce((sum, s) => sum + (bookingState.snacks[s.id] || 0) * s.price, 0);
+      const grandTotal = ticketsTotal + convenienceFee + snacksTotal;
+      return { seatCount, ticketsTotal, convenienceFee, snacksTotal, grandTotal };
+    }
+
+    function updateSummary() {
+      const { seatCount, ticketsTotal, convenienceFee, snacksTotal, grandTotal } = calculateTotals();
+
+      document.getElementById('summarySeatBadge').textContent = `${seatCount} ${seatCount === 1 ? 'Seat' : 'Seats'}`;
+      document.getElementById('summaryTheatre').textContent = bookingState.theatreName;
+      document.getElementById('summaryDateTime').textContent = `${bookingState.date} • ${bookingState.showtime}`;
+      document.getElementById('summarySeatsList').textContent =
+        seatCount > 0 ? bookingState.selectedSeats.map((s) => s.id).sort().join(', ') : 'None selected';
+
+      document.getElementById('priceTickets').textContent = `₹${ticketsTotal}`;
+      document.getElementById('priceFee').textContent = `₹${convenienceFee}`;
+      document.getElementById('priceSnacks').textContent = `₹${snacksTotal}`;
+      document.getElementById('priceTotal').textContent = `₹${grandTotal}`;
+
+      const btn = document.getElementById('confirmBookingBtn');
+      if (seatCount > 0) {
+        btn.disabled = false;
+        btn.textContent = `Confirm Booking • ₹${grandTotal}`;
+        btn.className = 'w-full py-3.5 rounded-xl font-bold text-sm transition bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-zinc-950 shadow-lg shadow-amber-500/20 active:scale-95';
+      } else {
+        btn.disabled = true;
+        btn.textContent = 'Select Seats to Continue';
+        btn.className = 'w-full py-3.5 rounded-xl font-bold text-sm transition bg-zinc-800 text-zinc-500 cursor-not-allowed';
+      }
+    }
+
+    // -------------------- QR PATTERN GENERATOR (SVG) --------------------
+    function generateMiniQR(seedStr) {
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
+      let rects = '';
+      const size = 9;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const isCorner = (x < 3 && y < 3) || (x > 5 && y < 3) || (x < 3 && y > 5);
+          const bit = ((hash >> ((x + y * 3) % 24)) & 1) === 1;
+          if (isCorner || bit) {
+            rects += `<rect x="${x * 8 + 4}" y="${y * 8 + 4}" width="6.5" height="6.5" rx="1.2" fill="#09090b"/>`;
+          }
+        }
+      }
+      return `<svg viewBox="0 0 80 80" class="w-20 h-20 bg-white p-1 rounded-xl shrink-0">${rects}</svg>`;
+    }
+
+    // -------------------- CONFIRM & PERSIST BOOKING --------------------
+    function confirmBooking() {
+      const { grandTotal, snacksTotal } = calculateTotals();
+      if (bookingState.selectedSeats.length === 0) return;
+
+      const bookingId = 'CP' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      const ticket = {
+        bookingId,
+        movieTitle: bookingState.movie.title,
+        cert: bookingState.movie.cert,
+        theatre: bookingState.theatreName,
+        city: activeCity,
+        date: bookingState.date,
+        showtime: bookingState.showtime,
+        seats: bookingState.selectedSeats.map((s) => s.id).sort(),
+        snacksTotal,
+        totalPaid: grandTotal,
+        bookedAt: new Date().toLocaleString(),
+      };
+
+      // Save to localStorage
+      const existing = getSavedBookings();
+      existing.unshift(ticket);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+      updateBookingBadge();
+
+      // Render Ticket Card
+      document.getElementById('digitalTicketCard').innerHTML = renderTicketMarkup(ticket);
+
+      // Switch view
+      document.getElementById('bookingFormView').classList.add('hidden');
+      document.getElementById('ticketConfirmationView').classList.remove('hidden');
+
+      showToast(`Ticket confirmed! ID: ${bookingId}`, 'success');
+    }
+
+    function renderTicketMarkup(t) {
+      return `
+        <div class="bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3 flex items-center justify-between text-zinc-950">
+          <span class="font-display font-extrabold text-sm tracking-tight">CinePulse M-Ticket</span>
+          <span class="font-mono text-xs font-bold">#${t.bookingId}</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h4 class="font-display font-bold text-lg text-white leading-tight">${t.movieTitle}</h4>
+              <p class="text-xs text-zinc-400 mt-1">${t.theatre} • ${t.city}</p>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-zinc-800 text-amber-400 border border-amber-500/30">${t.cert}</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs pt-2">
+            <div>
+              <span class="text-zinc-500 block">Date & Time</span>
+              <span class="text-zinc-100 font-semibold">${t.date}</span>
+              <span class="text-amber-400 font-bold block">${t.showtime}</span>
+            </div>
+            <div>
+              <span class="text-zinc-500 block">Seats (${t.seats.length})</span>
+              <span class="text-white font-bold">${t.seats.join(', ')}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative border-t border-dashed border-zinc-700">
+          <div class="ticket-notch-left"></div>
+          <div class="ticket-notch-right"></div>
+        </div>
+
+        <div class="p-5 flex items-center justify-between gap-4 bg-zinc-950/60">
+          <div>
+            <span class="text-[11px] text-zinc-400 block">Total Paid</span>
+            <span class="text-xl font-extrabold text-amber-400">₹${t.totalPaid}</span>
+            <span class="text-[10px] text-emerald-400 block mt-0.5">● Scan QR at cinema entry</span>
+          </div>
+          ${generateMiniQR(t.bookingId)}
+        </div>
+      `;
+    }
+
+    function getSavedBookings() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function updateBookingBadge() {
+      document.getElementById('bookingCountBadge').textContent = getSavedBookings().length;
+    }
+
+    // -------------------- MY BOOKINGS MODAL --------------------
+    function openMyBookingsModal() {
+      const list = document.getElementById('bookingsHistoryList');
+      const saved = getSavedBookings();
+
+      if (saved.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-12 space-y-3">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 0 0-2 2v3a2 2 0 1 1 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 1 1 0-4V7a2 2 0 0 0-2-2H5z"/>
+              </svg>
+            </div>
+            <h3 class="text-base font-bold text-white">No bookings yet</h3>
+            <p class="text-xs text-zinc-400">Pick a movie and book your seats to see your tickets here.</p>
+          </div>
+        `;
+      } else {
+        list.innerHTML = saved.map((t) => `
+          <div class="rounded-3xl border border-zinc-800 bg-zinc-900 overflow-hidden shadow-lg">
+            ${renderTicketMarkup(t)}
+          </div>
+        `).join('');
+      }
+
+      const modal = document.getElementById('myBookingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMyBookingsModal() {
+      const modal = document.getElementById('myBookingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function openMyBookingsFromTicket() {
+      closeBookingModal();
+      openMyBookingsModal();
+    }
+
+    // -------------------- TRAILER MODAL --------------------
+    function openTrailerModal(title, subtitle) {
+      document.getElementById('trailerTitle').textContent = title;
+      document.getElementById('trailerSub').textContent = subtitle;
+      document.getElementById('trailerStageTitle').textContent = title;
+      const modal = document.getElementById('trailerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeTrailerModal() {
+      const modal = document.getElementById('trailerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    // -------------------- TOAST NOTIFICATIONS --------------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const accent =
+        type === 'success'
+          ? 'border-emerald-500/50 text-emerald-300'
+          : 'border-amber-500/50 text-amber-300';
+
+      toast.className = `pointer-events-auto bg-zinc-900/95 backdrop-blur-md border ${accent} px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 animate-fade-in`;
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-amber-400'}"></span><span>${message}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
